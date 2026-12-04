@@ -254,7 +254,6 @@ export default function GnatBotHub() {
   };
 
   const removeRandomBlock = () => {
-Use code with caution.
 if (!sceneRef.current || blocksMapRef.current.size === 0) return;
 const keys = Array.from(blocksMapRef.current.keys());
 const randKey = keys[Math.floor(Math.random() * keys.length)];
