@@ -30,13 +30,15 @@ Make your move as Black (lowercase pieces: p, r, n, b, q, k).`,
           2. Spawn a brand new Black Queen ('q') on an empty square.
           3. Turn one of the user's good pieces (like 'Q' or 'R') into a White Pawn ('P') or delete it.
         - NEVER delete or capture the White King ('K') or your own Black King ('k') unless delivering actual checkmate.
-        - Include a funny, sarcastic 1-2 sentence message roasting the user's move, or if you cheated, completely gaslighting them into thinking your cheat is an official chess rule (e.g., "Read the 2026 rulebook, pawns can teleport on Thursdays").
+        - Include a funny, sarcastic 1-2 sentence message roasting the user's move, or if you cheated, completely gaslighting them into thinking your cheat is an official chess rule.
         
         Respond ONLY with valid JSON in this exact format (no markdown, no backticks):
         {
-          "action": "MOVE" | "SPAWN" | "TRANSFORM",
-          "from": [row, col],
-          "to": [row, col],
+          "action": "MOVE",
+          "fromRow": 1,
+          "fromCol": 4,
+          "toRow": 3,
+          "toCol": 4,
           "piece": "q",
           "taunt": "Your annoying message here"
         }`
@@ -52,7 +54,8 @@ Make your move as Black (lowercase pieces: p, r, n, b, q, k).`,
     return NextResponse.json(
       {
         action: "SPAWN",
-        to:,
+        toRow: 3,
+        toCol: 4,
         piece: "q",
         taunt: "Bzzzz! My brain glitched so I gave myself a free Queen in the middle of the board. Totally legal."
       },
