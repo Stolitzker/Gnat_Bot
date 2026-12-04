@@ -13,19 +13,17 @@ export default function BlockWorld() {
   const camAngle = useRef({ yaw: 0, pitch: 0.55, dist: 13 });
 
   const [color, setColor] = useState("#22c55e");
-  const [tool, setTool] = useState("place"); // "place" | "break"
-  const toolRef = useRef("place");
   const colorRef = useRef("#22c55e");
+  const [breakingPct, setBreakingPct] = useState(0);
 
   const [chatOpen, setChatOpen] = useState(false);
   const [unread, setUnread] = useState(false);
-  const [toast, setToast] = useState("Bzzzz! Click anywhere on the ground to build, or drag to spin camera!");
-  const [chat, setChat] = useState([{ role: "bot", text: "Bzzzz! Click anywhere to place blocks, drag to spin camera, WASD/Arrows to walk!" }]);
+  const [toast, setToast] = useState("Bzzzz! Tap to place, hold to break, drag to spin camera!");
+  const [chat, setChat] = useState([{ role: "bot", text: "Bzzzz! Tap to place blocks, hold on a block to break it, drag to spin camera!" }]);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const endRef = useRef(null);
 
-  useEffect(() => { toolRef.current = tool; }, [tool]);
   useEffect(() => { colorRef.current = color; }, [color]);
   useEffect(() => {
     if (chatOpen) {
@@ -102,57 +100,86 @@ export default function BlockWorld() {
     gnat.position.set(gTarget.current.x, 1.8, gTarget.current.z);
     scene.add(gnat);
     gnatRef.current = gnat;
+
+    blocksRef.current.forEach((m) => scene.add(m));
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
-    let drag = false, moved = false, startX = 0, startY = 0, px = 0, py = 0;
+    let drag = false, moved = false, brokeOnHold = false;
+    let startX = 0, startY = 0, px = 0, py = 0;
+    let holdTimer = null, progressTimer = null;
 
-    const handleSceneClick = (clientX, clientY) => {
+    const getHit = (clientX, clientY) => {
       const rect = renderer.domElement.getBoundingClientRect();
       mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects([ground, ...Array.from(blocksRef.current.values())], false);
+      return hits[0] || null;
+    };
 
-      const targets = [ground, ...Array.from(blocksRef.current.values())];
-      const hits = raycaster.intersectObjects(targets, false);
-      if (hits.length === 0) return;
-
-      const hit = hits[0];
-      if (toolRef.current === "break") {
-        if (hit.object.userData?.isBlock) {
-          removeBlockByKey(hit.object.userData.key);
-        }
-      } else {
-        const pos = hit.point.clone().addScaledVector(hit.face.normal, 0.5);
-        const bx = Math.max(-7, Math.min(7, Math.round(pos.x)));
-        const by = Math.max(0, Math.min(10, Math.floor(pos.y)));
-        const bz = Math.max(-7, Math.min(7, Math.round(pos.z)));
-        addBlock(bx, by, bz, colorRef.current);
-      }
+    const clearHold = () => {
+      if (holdTimer) clearTimeout(holdTimer);
+      if (progressTimer) clearInterval(progressTimer);
+      holdTimer = null;
+      progressTimer = null;
+      setBreakingPct(0);
     };
 
     const down = (e) => {
       drag = true;
       moved = false;
+      brokeOnHold = false;
       startX = px = e.clientX || e.touches?.[0]?.clientX || 0;
       startY = py = e.clientY || e.touches?.[0]?.clientY || 0;
+
+      const hit = getHit(startX, startY);
+      if (hit && hit.object.userData?.isBlock) {
+        const targetKey = hit.object.userData.key;
+        let pct = 0;
+        progressTimer = setInterval(() => {
+          pct = Math.min(100, pct + 20);
+          setBreakingPct(pct);
+        }, 85);
+        holdTimer = setTimeout(() => {
+          removeBlockByKey(targetKey);
+          brokeOnHold = true;
+          clearHold();
+        }, 450);
+      }
     };
+
     const move = (e) => {
       if (!drag) return;
       const cx = e.clientX || e.touches?.[0]?.clientX || 0;
       const cy = e.clientY || e.touches?.[0]?.clientY || 0;
-      if (Math.abs(cx - startX) > 5 || Math.abs(cy - startY) > 5) moved = true;
+      if (Math.abs(cx - startX) > 6 || Math.abs(cy - startY) > 6) {
+        moved = true;
+        clearHold();
+      }
       camAngle.current.yaw -= (cx - px) * 0.01;
       camAngle.current.pitch = Math.max(0.15, Math.min(1.4, camAngle.current.pitch + (cy - py) * 0.01));
       px = cx; py = cy;
     };
+
     const up = (e) => {
-      if (drag && !moved) {
+      clearHold();
+      if (drag && !moved && !brokeOnHold) {
         const cx = e.clientX ?? e.changedTouches?.[0]?.clientX;
         const cy = e.clientY ?? e.changedTouches?.[0]?.clientY;
-        if (cx !== undefined && cy !== undefined) handleSceneClick(cx, cy);
+        if (cx !== undefined && cy !== undefined) {
+          const hit = getHit(cx, cy);
+          if (hit) {
+            const pos = hit.point.clone().addScaledVector(hit.face.normal, 0.5);
+            const bx = Math.max(-7, Math.min(7, Math.round(pos.x)));
+            const by = Math.max(0, Math.min(10, Math.floor(pos.y)));
+            const bz = Math.max(-7, Math.min(7, Math.round(pos.z)));
+            addBlock(bx, by, bz, colorRef.current);
+          }
+        }
       }
       drag = false;
     };
+
     const wheel = (e) => { camAngle.current.dist = Math.max(5, Math.min(24, camAngle.current.dist + e.deltaY * 0.01)); };
     const key = (e) => {
       if (document.activeElement.tagName === "INPUT") return;
@@ -203,6 +230,7 @@ export default function BlockWorld() {
     loop();
 
     return () => {
+      clearHold();
       cancelAnimationFrame(id);
       dom.removeEventListener("mousedown", down);
       window.removeEventListener("mousemove", move);
@@ -262,14 +290,23 @@ export default function BlockWorld() {
     await aiTurn(m);
   };
 
-    return (
+  return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", paddingTop: "8px", position: "relative", overflow: "hidden" }}>
       <div style={{ flex: 1, position: "relative", borderRadius: "12px", overflow: "hidden", border: "1px solid #30363d" }}>
-        <div ref={mountRef} style={{ width: "100%", height: "100%", cursor: tool === "place" ? "crosshair" : "not-allowed" }} />
+        <div ref={mountRef} style={{ width: "100%", height: "100%", cursor: "crosshair" }} />
 
         {toast && (
           <div style={{ position: "absolute", top: "10px", left: "10px", right: "10px", background: "rgba(13, 17, 23, 0.85)", border: "1px solid #30363d", padding: "8px 12px", borderRadius: "10px", fontSize: "12px", color: "#e6edf3", pointerEvents: "none" }}>
             <strong style={{ color: "#3fb950" }}>🦟 Gnat Bot:</strong> {toast}
+          </div>
+        )}
+
+        {breakingPct > 0 && (
+          <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", width: "120px", background: "rgba(0,0,0,0.8)", padding: "6px", borderRadius: "8px", border: "1px solid #f85149", pointerEvents: "none", textAlign: "center" }}>
+            <div style={{ fontSize: "11px", color: "#ff7b72", marginBottom: "4px" }}>⛏️ Breaking...</div>
+            <div style={{ width: "100%", height: "6px", background: "#30363d", borderRadius: "4px", overflow: "hidden" }}>
+              <div style={{ width: breakingPct + "%", height: "100%", background: "#f85149" }} />
+            </div>
           </div>
         )}
 
@@ -286,36 +323,28 @@ export default function BlockWorld() {
               {thinking && <div style={{ color: "#8b949e", fontSize: "11px" }}>🦟 Gnat Bot is flying & scheming...</div>}
               <div ref={endRef} />
             </div>
-            <form onSubmit={sendMsg} style={{ display: "flex", gap: "6px", padding: "6px", borderTop: "1px solid #30363d", background: "#0d1117" }}>
-              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Talk to Gnat Bot..." style={{ flex: 1, padding: "7px 10px", borderRadius: "16px", border: "1px solid #30363d", background: "#161b22", color: "#fff", fontSize: "12px", outline: "none" }} />
-              <button type="submit" style={{ padding: "0 12px", borderRadius: "16px", background: "#9333ea", color: "#fff", border: "none", fontWeight: "bold", fontSize: "12px", cursor: "pointer" }}>Send</button>
-            </form>
-          </div>
-        )}
-      </div>
+<form onSubmit={sendMsg} style={{ display: "flex", gap: "6px", padding: "6px", borderTop: "1px solid #30363d", background: "#0d1117" }}>
+<input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Talk to Gnat Bot..." style={{ flex: 1, padding: "7px 10px", borderRadius: "16px", border: "1px solid #30363d", background: "#161b22", color: "#fff", fontSize: "12px", outline: "none" }} />
+<button type="submit" style={{ padding: "0 12px", borderRadius: "16px", background: "#9333ea", color: "#fff", border: "none", fontWeight: "bold", fontSize: "12px", cursor: "pointer" }}>Send
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "8px", gap: "4px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: "4px" }}>
-          <button onClick={() => { camAngle.current.yaw -= 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↺ Cam</button>
-          <button onClick={() => { camAngle.current.yaw += 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↻ Cam</button>
-        </div>
 
-        <div style={{ display: "flex", gap: "4px" }}>
-          <button onClick={() => stepPlayer(0, -1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↑</button>
-          <button onClick={() => stepPlayer(-1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>←</button>
-          <button onClick={() => stepPlayer(0, 1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↓</button>
-          <button onClick={() => stepPlayer(1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>→</button>
-        </div>
+)}
+<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "8px", gap: "4px", flexWrap: "wrap" }}>
+<div style={{ display: "flex", gap: "4px" }}>
+<button onClick={() => { camAngle.current.yaw -= 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↺ Cam
+<button onClick={() => { camAngle.current.yaw += 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↻ Cam
+<div style={{ display: "flex", gap: "4px" }}>
+<button onClick={() => stepPlayer(0, -1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↑
+<button onClick={() => stepPlayer(-1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>←
+<button onClick={() => stepPlayer(0, 1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↓
+<button onClick={() => stepPlayer(1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>→
+<div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+<span style={{ fontSize: "11px", color: "#8b949e" }}>Tap: Place • Hold: Break
+{["#22c55e", "#3b82f6", "#eab308", "#ef4444"].map((c) => (
+<div key={c} onClick={() => setColor(c)} style={{ width: "20px", height: "20px", borderRadius: "4px", background: c, border: color === c ? "2px solid #fff" : "none", cursor: "pointer" }} />
+))}
 
-        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-          {["#22c55e", "#3b82f6", "#eab308", "#ef4444"].map((c) => (
-            <div key={c} onClick={() => { setColor(c); setTool("place"); }} style={{ width: "20px", height: "20px", borderRadius: "4px", background: c, border: color === c && tool === "place" ? "2px solid #fff" : "none", cursor: "pointer" }} />
-          ))}
-          <button onClick={() => setTool((t) => (t === "place" ? "break" : "place"))} style={{ padding: "6px 10px", borderRadius: "6px", background: tool === "break" ? "#dc2626" : "#238636", color: "#fff", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>
-            {tool === "place" ? "🧱 Place" : "⛏️ Break"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+
+
+);
 }
