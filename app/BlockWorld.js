@@ -262,35 +262,26 @@ export default function BlockWorld() {
     await aiTurn(m);
   };
 
-  return (
+    return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", paddingTop: "8px", position: "relative", overflow: "hidden" }}>
-      {/* Huge Full-Area 3D Viewport */}
       <div style={{ flex: 1, position: "relative", borderRadius: "12px", overflow: "hidden", border: "1px solid #30363d" }}>
         <div ref={mountRef} style={{ width: "100%", height: "100%", cursor: tool === "place" ? "crosshair" : "not-allowed" }} />
 
-        {/* Top Speech Toast so you see Gnat Bot without opening chat */}
         {toast && (
           <div style={{ position: "absolute", top: "10px", left: "10px", right: "10px", background: "rgba(13, 17, 23, 0.85)", border: "1px solid #30363d", padding: "8px 12px", borderRadius: "10px", fontSize: "12px", color: "#e6edf3", pointerEvents: "none" }}>
             <strong style={{ color: "#3fb950" }}>🦟 Gnat Bot:</strong> {toast}
           </div>
         )}
 
-        {/* Floating Chat Toggle Button */}
-        <button
-          onClick={() => setChatOpen((o) => !o)}
-          style={{ position: "absolute", bottom: "12px", right: "12px", padding: "10px 14px", borderRadius: "20px", background: "#9333ea", color: "#fff", border: "none", fontWeight: "bold", fontSize: "13px", cursor: "pointer", boxShadow: "0 4px 12px rgba(0,0,0,0.5)" }}
-        >
+        <button onClick={() => setChatOpen((o) => !o)} style={{ position: "absolute", bottom: "12px", right: "12px", padding: "10px 14px", borderRadius: "20px", background: "#9333ea", color: "#fff", border: "none", fontWeight: "bold", fontSize: "13px", cursor: "pointer", boxShadow: "0 4px 12px rgba(0,0,0,0.5)" }}>
           {chatOpen ? "✕ Close Chat" : "💬 Chat" + (unread ? " 🔴" : "")}
         </button>
 
-        {/* Optional Collapsible Chat Overlay */}
         {chatOpen && (
           <div style={{ position: "absolute", bottom: "58px", right: "12px", left: "12px", height: "230px", background: "rgba(22, 27, 34, 0.95)", border: "1px solid #30363d", borderRadius: "12px", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.7)" }}>
             <div style={{ flex: 1, overflowY: "auto", padding: "8px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "12px" }}>
               {chat.map((m, i) => (
-                <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "85%", padding: "6px 10px", borderRadius: "12px", background: m.role === "user" ? "#2f81f7" : "#21262d", color: "#fff" }}>
-                  {m.text}
-                </div>
+                <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "85%", padding: "6px 10px", borderRadius: "12px", background: m.role === "user" ? "#2f81f7" : "#21262d", color: "#fff" }}>{m.text}</div>
               ))}
               {thinking && <div style={{ color: "#8b949e", fontSize: "11px" }}>🦟 Gnat Bot is flying & scheming...</div>}
               <div ref={endRef} />
@@ -303,25 +294,28 @@ export default function BlockWorld() {
         )}
       </div>
 
-      {/* Compact Bottom Toolbar */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "8px", gap: "4px", flexWrap: "wrap" }}>
         <div style={{ display: "flex", gap: "4px" }}>
           <button onClick={() => { camAngle.current.yaw -= 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↺ Cam</button>
-<button onClick={() => { camAngle.current.yaw += 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↻ Cam
-<div style={{ display: "flex", gap: "4px" }}>
-<button onClick={() => stepPlayer(0, -1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↑
-<button onClick={() => stepPlayer(-1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>←
-<button onClick={() => stepPlayer(0, 1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↓
-<button onClick={() => stepPlayer(1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>→
-<div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-{["#22c55e", "#3b82f6", "#eab308", "#ef4444"].map((c) => (
-<div key={c} onClick={() => { setColor(c); setTool("place"); }} style={{ width: "20px", height: "20px", borderRadius: "4px", background: c, border: color === c && tool === "place" ? "2px solid #fff" : "none", cursor: "pointer" }} />
-))}
-<button onClick={() => setTool((t) => (t === "place" ? "break" : "place"))} style={{ padding: "6px 10px", borderRadius: "6px", background: tool === "break" ? "#dc2626" : "#238636", color: "#fff", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>
-{tool === "place" ? "🧱 Place" : "⛏️ Break"}
+          <button onClick={() => { camAngle.current.yaw += 0.4; }} style={{ padding: "6px 9px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↻ Cam</button>
+        </div>
 
+        <div style={{ display: "flex", gap: "4px" }}>
+          <button onClick={() => stepPlayer(0, -1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↑</button>
+          <button onClick={() => stepPlayer(-1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>←</button>
+          <button onClick={() => stepPlayer(0, 1)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>↓</button>
+          <button onClick={() => stepPlayer(1, 0)} style={{ padding: "6px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", fontSize: "12px", cursor: "pointer" }}>→</button>
+        </div>
 
-
-
-);
+        <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+          {["#22c55e", "#3b82f6", "#eab308", "#ef4444"].map((c) => (
+            <div key={c} onClick={() => { setColor(c); setTool("place"); }} style={{ width: "20px", height: "20px", borderRadius: "4px", background: c, border: color === c && tool === "place" ? "2px solid #fff" : "none", cursor: "pointer" }} />
+          ))}
+          <button onClick={() => setTool((t) => (t === "place" ? "break" : "place"))} style={{ padding: "6px 10px", borderRadius: "6px", background: tool === "break" ? "#dc2626" : "#238636", color: "#fff", border: "none", fontWeight: "bold", fontSize: "11px", cursor: "pointer" }}>
+            {tool === "place" ? "🧱 Place" : "⛏️ Break"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
