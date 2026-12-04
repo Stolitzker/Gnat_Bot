@@ -11,7 +11,7 @@ export async function POST(req) {
       .join("\n");
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: conversation,
       config: {
         systemInstruction: `You are Gnat Bot, a tiny, hyperactive, sarcastic digital gnat who acts like the user's annoying best friend. 
