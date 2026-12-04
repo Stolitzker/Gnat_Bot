@@ -325,4 +325,3 @@ export default function BlockWorld() {
 
 );
 }
-    blocksRef.current.forEach((m) => scene.add(m));
