@@ -284,7 +284,6 @@ export default function GnatBotHub() {
 
         <div style={{ display: "flex", gap: "6px", background: "#161b22", padding: "4px", borderRadius: "12px", border: "1px solid #30363d" }}>
           <button
-Use code with caution.
 onClick={() => setMode("chat")}
 style={{
 padding: "6px 12px",
