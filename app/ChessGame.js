@@ -154,19 +154,20 @@ export default function ChessGame() {
         <span style={{ fontSize: "12px", color: "#8b949e" }}>You: White • Gnat Bot: Black</span>
         <button onClick={() => { setBoard(START_BOARD); setTurn(1); setChat([{ role: "bot", text: "Resetting because you were losing? Classic." }]); }} style={{ padding: "4px 10px", borderRadius: "6px", background: "#21262d", color: "#fff", border: "1px solid #30363d", cursor: "pointer", fontSize: "12px" }}>Reset</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", width: "100%", maxWidth: "310px", aspectRatio: "1/1", border: "2px solid #30363d", borderRadius: "6px", overflow: "hidden", flexShrink: 0 }}>
+           <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gridTemplateRows: "repeat(8, 1fr)", width: "310px", height: "310px", border: "2px solid #30363d", borderRadius: "6px", overflow: "hidden", flexShrink: 0 }}>
         {board.map((row, r) => row.map((cell, c) => {
           const dark = (r + c) % 2 === 1;
           const sel = selected && selected[0] === r && selected[1] === c;
           const val = validMoves.some(([vr, vc]) => vr === r && vc === c);
           const white = cell && cell === cell.toUpperCase();
           return (
-            <div key={r + "-" + c} onClick={() => clickSquare(r, c)} style={{ backgroundColor: sel ? "#eab308" : val ? "#2ea043" : dark ? "#4b5563" : "#cbd5e1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", cursor: "pointer", color: white ? "#fff" : "#090d16", textShadow: white ? "0 1px 2px #000" : "none" }}>
+            <div key={r + "-" + c} onClick={() => clickSquare(r, c)} style={{ width: "100%", height: "100%", backgroundColor: sel ? "#eab308" : val ? "#2ea043" : dark ? "#4b5563" : "#cbd5e1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px", lineHeight: 1, overflow: "hidden", cursor: "pointer", userSelect: "none", color: white ? "#fff" : "#090d16", textShadow: white ? "0 1px 2px #000" : "none" }}>
               {cell ? SYMBOLS[cell] : ""}
             </div>
           );
         }))}
       </div>
+
       <div style={{ width: "100%", flex: 1, marginTop: "8px", background: "#161b22", border: "1px solid #30363d", borderRadius: "12px", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         <div style={{ flex: 1, overflowY: "auto", padding: "8px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px" }}>
           {chat.map((m, i) => (
